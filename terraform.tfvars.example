@@ -1,0 +1,8 @@
+# Copy to terraform.tfvars and change every value. Example addresses only.
+publisher_email          = "apim@example.com"
+onprem_public_ip         = "203.0.113.10"
+onprem_address_space     = ["192.168.10.0/24"]
+gateway_load_balancer_ip = "192.168.10.240"
+
+# Set the pre-shared key in the environment, not here:
+#   export TF_VAR_vpn_shared_key="$(openssl rand -base64 36)"

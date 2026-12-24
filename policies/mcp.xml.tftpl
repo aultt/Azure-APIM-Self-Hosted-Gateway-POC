@@ -1,0 +1,32 @@
+<policies>
+  <inbound>
+    <base />
+    <!-- The backend exists only inside the cluster, so refuse the managed gateway. -->
+    <choose>
+      <when condition="@(context.Deployment.Gateway.Id == &quot;managed&quot;)">
+        <return-response>
+          <set-status code="404" reason="Not Found" />
+        </return-response>
+      </when>
+    </choose>
+    <rate-limit-by-key calls="${calls_per_minute}" renewal-period="60" counter-key="@(context.Subscription.Key)" remaining-calls-header-name="X-RateLimit-Remaining" retry-after-header-name="Retry-After" />
+    <!-- The key is for the gateway only; the MCP server never sees it. -->
+    <set-header name="X-API-Key" exists-action="delete" />
+    <set-query-parameter name="subscription-key" exists-action="delete" />
+    <!-- Streamable HTTP servers refuse requests that do not accept both types. -->
+    <set-header name="Accept" exists-action="override">
+      <value>application/json, text/event-stream</value>
+    </set-header>
+    <set-backend-service base-url="${backend_url}" />
+  </inbound>
+  <backend>
+    <!-- Pass event streams through as they arrive. -->
+    <forward-request timeout="120" buffer-response="false" />
+  </backend>
+  <outbound>
+    <base />
+  </outbound>
+  <on-error>
+    <base />
+  </on-error>
+</policies>

@@ -1,0 +1,64 @@
+# Rendered by `tofu output -raw gateway_helm_values`. Contains no secret.
+replicaCount: 2
+
+gateway:
+  name: "${gateway_name}"
+  auth:
+    type: AzureAdApp
+    azureAd:
+      authority: https://login.microsoftonline.com
+      tenant:
+        id: "${tenant_id}"
+      app:
+        id: "${client_id}"
+  configuration:
+    uri: "https://${configuration_dns}"
+    additional:
+      # Without this the gateway asks for a token for the wrong audience.
+      config.service.auth.azureAd.tokenAudience: https://azure-api.net/configuration
+  deployment:
+    dns:
+      # The configuration endpoint has only a private address, which on-premises
+      # DNS does not know. This saves you from adding a record there.
+      hostAliases:
+        - ip: "${apim_private_ip}"
+          hostnames:
+            - "${configuration_dns}"
+
+secret:
+  createSecret: false
+  existingSecretName: apim-gateway-entra
+
+service:
+  type: LoadBalancer
+  loadBalancer:
+    ip: "${load_balancer_ip}"
+
+resources:
+  requests:
+    cpu: 200m
+    memory: 256Mi
+  limits:
+    cpu: "1"
+    memory: 1Gi
+
+# readOnlyRootFilesystem is not set: the gateway writes to its root filesystem,
+# and the chart has no value for mounting a writable directory.
+securityContext:
+  allowPrivilegeEscalation: false
+  privileged: false
+  runAsNonRoot: true
+  runAsUser: 1001
+  runAsGroup: 2000
+  capabilities:
+    drop:
+      - ALL
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1001
+  runAsGroup: 2000
+  fsGroup: 2000
+  fsGroupChangePolicy: OnRootMismatch
+  seccompProfile:
+    type: RuntimeDefault

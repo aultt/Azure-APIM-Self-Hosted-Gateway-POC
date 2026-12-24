@@ -1,0 +1,8 @@
+# Put a different MCP server behind the gateway, with a lower limit.
+publisher_email             = "apim@example.com"
+onprem_public_ip            = "203.0.113.10"
+onprem_address_space        = ["192.168.10.0/24", "192.168.20.0/24"]
+gateway_load_balancer_ip    = "192.168.20.240"
+api_path                    = "inventory"
+mcp_backend_url             = "http://inventory-mcp.tools.svc.cluster.local:8000"
+rate_limit_calls_per_minute = 30

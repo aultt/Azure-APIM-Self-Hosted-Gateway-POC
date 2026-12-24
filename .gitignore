@@ -1,0 +1,23 @@
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.plan
+tfplan
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+*.log
+crash.*
+.DS_Store
+# Written from `tofu output`; holds tenant and application IDs.
+*.generated.yaml
