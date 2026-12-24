@@ -25,6 +25,46 @@ The image is rendered from [architecture.mmd](architecture.mmd):
 npx --yes --package @mermaid-js/mermaid-cli mmdc -i architecture.mmd -o architecture.png -b white -s 2
 ```
 
+## How it works, and where it stops
+
+1. A client in Azure sends a request with an API key through the VPN to the gateway's
+   address on your network.
+2. The gateway checks the key, applies the rate limit, removes the key, and forwards the
+   request to the MCP server inside the cluster.
+3. Separately, the gateway fetches its configuration from API Management through the same
+   tunnel, signed in with an Entra application.
+
+| Do not assume | Because |
+|---------------|---------|
+| `Ready` means the gateway is up to date | It keeps serving its last configuration when it cannot reach API Management. Check the sync messages in its log |
+| The gateway survives any outage | Running pods keep working without API Management, but a pod that restarts during the outage [cannot start](https://learn.microsoft.com/azure/api-management/self-hosted-gateway-overview). This stack sets up no configuration backup |
+| The API key tells you who is calling | It identifies a client, not a user |
+| The network policies contain the gateway | They limit who can connect to it, not what it can connect to |
+
+## What has been tested
+
+| Check | Result |
+|-------|--------|
+| Gateway on Kubernetes in front of an MCP server, Entra ID sign-in | Ran live in a home lab, April to August 2026 |
+| Internal API Management and site-to-site VPN | Ran live, same period |
+| Call from an Azure VM | No saved result |
+| Identity and custom roles created by Terraform | Offline only. The lab's were made by hand |
+| Host alias, two replicas, one DNS zone per hostname | Offline only |
+| This combined stack | Offline validation and mocked tests only |
+
+Details: [what has been tested](DEPLOYMENT.md#what-has-been-tested).
+
+## Before you start
+
+- Azure: `Owner`, or `Contributor` plus `User Access Administrator`, and permission to
+  register Entra applications.
+- A VPN device with a fixed public IPv4 address and IKEv2.
+- A Kubernetes cluster that can give a Service a LAN address and enforces network
+  policies, plus `kubectl` and `helm`.
+- An MCP server in that cluster that speaks streamable HTTP.
+
+Full list: [prerequisites](DEPLOYMENT.md#prerequisites).
+
 ## Layout
 
 | Path | Purpose |
@@ -86,6 +126,20 @@ anything shared, and never commit it.
   acceptable, look at Azure Relay hybrid connections, which only need outbound access.
 - Give the MCP server a read-only Proxmox token. The gateway checks who calls, not
   what a tool does.
+
+## Lessons learned
+
+The ones most likely to cost you time. More symptoms and causes are in
+[DEPLOYMENT.md](DEPLOYMENT.md#troubleshooting).
+
+- **The gateway needs two role assignments.** One lets it read its configuration. The other
+  lets API Management check the first. Without both it gets a 403 and still reports `Ready`.
+- **The read permission is a data action.** A custom role that lists it under `actions`
+  grants nothing.
+- **Set the VPN device's ESP lifetime below Azure's**, or the tunnel drops for seconds
+  every few hours.
+- **The gateway's secret expires after 180 days.** Nothing rotates it unless you run an
+  apply, and the cluster then needs the new secret right away.
 
 ## Not covered
 
